@@ -1,0 +1,1070 @@
+﻿<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mini Game: Tết Truyền Thống Việt Nam</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Be Vietnam Pro & Playfair Display -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800;900&family=Playfair+Display:wght@700;900&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --tet-crimson: #991b1b;
+      --tet-crimson-dark: #5c0c0c;
+      --tet-gold: #f59e0b;
+      --tet-gold-light: #fef08a;
+      --tet-cream: #fffdf5;
+    }
+
+    body {
+      font-family: 'Be Vietnam Pro', sans-serif;
+      background: radial-gradient(circle at top, #fff7e6 0%, #fef3c7 45%, #fde68a 100%);
+      color: #5c0c0c;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    .font-title {
+      font-family: 'Playfair Display', serif;
+    }
+
+    /* Họa tiết cánh hoa rơi nhẹ */
+    @keyframes petalFall {
+      0% { transform: translateY(-10vh) rotate(0deg) translateX(0); opacity: 0.9; }
+      100% { transform: translateY(105vh) rotate(360deg) translateX(30px); opacity: 0.2; }
+    }
+    .petal {
+      position: fixed;
+      top: -5vh;
+      pointer-events: none;
+      z-index: 0;
+      animation: petalFall linear infinite;
+    }
+
+    /* Nút bấm kiểu Tết có chiều sâu */
+    .btn-red-tet {
+      background: linear-gradient(180deg, #dc2626 0%, #991b1b 100%);
+      color: #fffbeb;
+      box-shadow: 0 5px 0 #5c0c0c, 0 10px 20px rgba(92, 12, 12, 0.28);
+      transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.15s ease;
+    }
+    .btn-red-tet:hover:not(:disabled) {
+      filter: brightness(1.06);
+      transform: translateY(-2px);
+    }
+    .btn-red-tet:active:not(:disabled) {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 #5c0c0c;
+    }
+    .btn-red-tet:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .btn-gold-tet {
+      background: linear-gradient(180deg, #fde047 0%, #f59e0b 100%);
+      color: #5c0c0c;
+      box-shadow: 0 5px 0 #b45309, 0 10px 20px rgba(180, 83, 9, 0.25);
+      transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.15s ease;
+    }
+    .btn-gold-tet:hover:not(:disabled) {
+      filter: brightness(1.05);
+      transform: translateY(-2px);
+    }
+    .btn-gold-tet:active:not(:disabled) {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 #b45309;
+    }
+    .btn-gold-tet:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    /* Hiệu ứng bật nảy */
+    @keyframes popIn {
+      0% { transform: scale(0.7); opacity: 0; }
+      70% { transform: scale(1.06); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .pop-in {
+      animation: popIn 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
+
+    /* Trạng thái ô số đang chạy */
+    .tile-active {
+      background: linear-gradient(135deg, #f59e0b 0%, #dc2626 100%) !important;
+      color: #ffffff !important;
+      border-color: #fde047 !important;
+      transform: scale(1.12);
+      box-shadow: 0 0 18px rgba(245, 158, 11, 0.85);
+      z-index: 10;
+    }
+    .tile-winner {
+      background: linear-gradient(135deg, #dc2626 0%, #7f1d1d 100%) !important;
+      color: #fef08a !important;
+      border-color: #facc15 !important;
+      transform: scale(1.18);
+      box-shadow: 0 0 24px rgba(220, 38, 38, 0.75);
+      z-index: 20;
+    }
+
+    /* Đèn nháy spotlight lượt 5 */
+    .lamp-active {
+      background: linear-gradient(135deg, #fef08a 0%, #f59e0b 100%) !important;
+      color: #7f1d1d !important;
+      border-color: #dc2626 !important;
+      transform: scale(1.15);
+      box-shadow: 0 0 22px rgba(250, 204, 21, 0.95), 0 0 8px rgba(220, 38, 38, 0.8);
+      z-index: 15;
+    }
+
+    /* Đáp án đúng / sai */
+    .answer-correct {
+      background: linear-gradient(135deg, #16a34a 0%, #15803d 100%) !important;
+      border-color: #86efac !important;
+      color: #ffffff !important;
+      box-shadow: 0 6px 18px rgba(22, 163, 74, 0.35);
+    }
+    .answer-wrong {
+      background: linear-gradient(135deg, #dc2626 0%, #991b1b 100%) !important;
+      border-color: #fca5a5 !important;
+      color: #ffffff !important;
+      box-shadow: 0 6px 18px rgba(220, 38, 38, 0.3);
+    }
+
+    input[type="file"].hidden-input {
+      display: none;
+    }
+  </style>
+</head>
+<body class="relative flex flex-col justify-between">
+
+  <!-- Cánh hoa rơi nhẹ -->
+  <div id="petals-layer" aria-hidden="true"></div>
+
+  <!-- Thanh tải nhạc nền .mp3 góc trên bên phải -->
+  <div class="fixed top-3 right-3 z-50 flex items-center gap-2 rounded-full bg-[#7f1d1d] border-2 border-yellow-300 px-3 py-1.5 shadow-lg">
+    <label for="audio-upload" class="cursor-pointer flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-yellow-200 hover:text-white whitespace-nowrap" title="Tải file nhạc nền (.mp3)">
+      <span>🎵</span>
+      <span id="audio-label" class="max-w-[110px] truncate">Chọn nhạc .mp3</span>
+    </label>
+    <input id="audio-upload" type="file" accept="audio/*" class="hidden-input" />
+    <button id="audio-toggle" disabled class="rounded-full bg-yellow-300/20 px-2.5 py-1 text-xs font-bold text-yellow-100 hover:bg-yellow-300/35 disabled:opacity-40 transition cursor-pointer">
+      ▶ Phát
+    </button>
+    <audio id="bg-audio" loop></audio>
+  </div>
+
+  <!-- Thanh trạng thái trên cùng khi vào game -->
+  <header id="game-header" class="hidden relative z-10 w-full max-w-6xl mx-auto px-4 pt-4 pb-1 flex flex-wrap items-center justify-between gap-2">
+    <div class="flex items-center gap-2">
+      <span class="text-2xl">🏮</span>
+      <span class="font-extrabold text-[#7f1d1d] text-sm sm:text-lg tracking-wide">TẾT TRUYỀN THỐNG VIỆT NAM</span>
+    </div>
+    <div class="flex items-center gap-2 pr-0 sm:pr-52">
+      <span id="round-badge" class="rounded-full bg-[#991b1b] text-yellow-200 font-extrabold px-4 py-1 text-xs sm:text-sm shadow">
+        Lượt 1/5
+      </span>
+      <span id="score-badge" class="rounded-full bg-white border-2 border-amber-400 text-[#7f1d1d] font-bold px-3 py-1 text-xs sm:text-sm shadow-sm">
+        Điểm: 0/5
+      </span>
+    </div>
+  </header>
+
+  <!-- Khung nội dung chính -->
+  <main class="relative z-10 flex-1 flex items-center justify-center w-full max-w-6xl mx-auto px-3 sm:px-6 py-4">
+
+    <!-- 1. MÀN HÌNH MỞ ĐẦU -->
+    <section id="screen-start" class="w-full max-w-4xl bg-[#fffdf5]/95 border-4 border-amber-400 rounded-3xl shadow-2xl p-6 sm:p-12 text-center flex flex-col items-center gap-6">
+      <div class="inline-flex items-center gap-2 rounded-full bg-red-100 border border-red-300 px-4 py-1 text-[#991b1b] font-bold text-xs sm:text-sm">
+        <span>🌸</span> Chào Xuân Mới • Trò chơi tương tác <span>🌼</span>
+      </div>
+
+      <h1 class="font-title text-4xl sm:text-6xl font-black text-[#991b1b] leading-tight">
+        MINI GAME:<br />
+        <span class="text-amber-600">TẾT TRUYỀN THỐNG</span><br />
+        VIỆT NAM
+      </h1>
+
+      <p class="max-w-2xl text-[#5c0c0c] text-base sm:text-lg font-medium">
+        5 lượt chơi tương tác • Hiển thị đầy đủ <strong class="text-[#991b1b]">cả 48 số (1–48)</strong> ở mỗi trò chơi chọn người • 5 câu hỏi trắc nghiệm phong tục ngày Tết!
+      </p>
+
+      <div class="flex flex-wrap justify-center gap-2 text-xs sm:text-sm font-semibold text-[#7f1d1d]">
+        <span class="rounded-full bg-amber-100 border border-amber-300 px-3 py-1">1. Vòng quay 48 số</span>
+        <span class="rounded-full bg-amber-100 border border-amber-300 px-3 py-1">2. Bóc bao lì xì 1–48</span>
+        <span class="rounded-full bg-amber-100 border border-amber-300 px-3 py-1">3. Bắn pháo hoa gọi số 1–48</span>
+        <span class="rounded-full bg-amber-100 border border-amber-300 px-3 py-1">4. Rút quẻ xăm xuân 1–48</span>
+        <span class="rounded-full bg-amber-100 border border-amber-300 px-3 py-1">5. Gợi ý đặc điểm số 1–48</span>
+      </div>
+
+      <button id="btn-start" class="btn-red-tet mt-2 rounded-full px-14 py-4 text-2xl sm:text-3xl font-black tracking-wider cursor-pointer">
+        START
+      </button>
+    </section>
+
+    <!-- 2. MÀN HÌNH CHỌN SỐ (1–48) -->
+    <section id="screen-picker" class="hidden w-full bg-[#fffdf5] border-2 border-amber-300 rounded-3xl shadow-xl p-4 sm:p-7 flex flex-col gap-4">
+      <!-- Tiêu đề + nút quay lại & nút Sang câu hỏi ở góc trên bên phải -->
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5 flex-wrap">
+          <button id="btn-back-from-picker" type="button" class="rounded-xl bg-white hover:bg-amber-100 border-2 border-amber-400 text-[#7f1d1d] px-3.5 py-2 text-xs sm:text-sm font-extrabold cursor-pointer transition">
+            ← Quay lại
+          </button>
+          <h2 id="picker-title" class="font-title text-2xl sm:text-4xl font-black text-[#5c0c0c]">
+            Lăn Bi May Mắn (1–48)
+          </h2>
+        </div>
+        <button id="btn-to-question-top" disabled class="btn-gold-tet rounded-xl px-5 py-2 text-sm sm:text-base font-extrabold cursor-pointer whitespace-nowrap">
+          Sang câu hỏi 1
+        </button>
+      </div>
+
+      <!-- Khung sân khấu chính của từng mini game -->
+      <div id="picker-stage" class="w-full rounded-2xl border-2 border-amber-300 bg-[#fffaf0] p-4 sm:p-6 flex flex-col items-center justify-center gap-5"></div>
+    </section>
+
+    <!-- 3. MÀN HÌNH CÂU HỎI -->
+    <section id="screen-question" class="hidden w-full max-w-4xl bg-[#fffdf5] border-4 border-amber-400 rounded-3xl shadow-2xl p-5 sm:p-8 flex flex-col gap-5">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b-2 border-amber-200 pb-3">
+        <div class="flex items-center gap-2.5">
+          <button id="btn-back-to-picker" type="button" class="rounded-xl bg-white hover:bg-amber-100 border-2 border-amber-400 text-[#7f1d1d] px-3.5 py-1.5 text-xs sm:text-sm font-extrabold cursor-pointer transition">
+            ← Quay lại chọn số
+          </button>
+          <span id="question-round-label" class="font-title text-xl sm:text-2xl font-black text-[#991b1b]">
+            Câu hỏi 1 / 5
+          </span>
+        </div>
+        <span class="rounded-full bg-[#991b1b] text-yellow-200 font-extrabold px-4 py-1 text-sm sm:text-base shadow">
+          Mời bạn số <span id="question-player-num">?</span> trả lời
+        </span>
+      </div>
+
+      <h2 id="question-text" class="text-xl sm:text-3xl font-extrabold text-[#5c0c0c] leading-snug text-center py-2">
+        Nội dung câu hỏi
+      </h2>
+
+      <!-- 4 đáp án A, B, C, D -->
+      <div id="answers-grid" class="grid grid-cols-1 md:grid-cols-2 gap-3.5"></div>
+
+      <!-- Thông báo đúng/sai -->
+      <div id="answer-feedback" class="hidden text-center text-base sm:text-xl font-extrabold py-2.5 px-4 rounded-2xl"></div>
+
+      <!-- Nút chức năng -->
+      <div class="flex flex-wrap items-center justify-center gap-3 pt-1">
+        <button id="btn-reveal" class="rounded-full bg-amber-100 hover:bg-amber-200 border-2 border-amber-400 text-[#7f1d1d] px-6 py-2.5 text-sm sm:text-base font-bold cursor-pointer transition">
+          Hiện đáp án đúng
+        </button>
+        <button id="btn-next-round" class="btn-red-tet rounded-full px-8 py-2.5 text-base sm:text-lg font-extrabold cursor-pointer">
+          Lượt tiếp theo →
+        </button>
+      </div>
+    </section>
+
+    <!-- 4. MÀN HÌNH KẾT THÚC -->
+    <section id="screen-end" class="hidden w-full max-w-3xl bg-[#fffdf5] border-4 border-amber-400 rounded-3xl shadow-2xl p-8 sm:p-12 text-center flex flex-col items-center gap-5">
+      <div class="text-6xl">🎆🧧🎇</div>
+      <h2 class="font-title text-3xl sm:text-5xl font-black text-[#991b1b]">
+        Chúc mừng hoàn thành Mini Game!
+      </h2>
+      <div class="rounded-2xl bg-red-50 border-2 border-red-200 px-8 py-4">
+        <div class="text-sm font-bold text-[#7f1d1d] uppercase tracking-wider">Tổng điểm trả lời đúng</div>
+        <div id="final-score" class="text-4xl sm:text-5xl font-black text-[#991b1b] mt-1">0 / 5</div>
+      </div>
+      <p class="text-base sm:text-xl text-[#5c0c0c] leading-relaxed">
+        Chúc cả lớp một năm mới <strong class="text-[#991b1b]">An Khang Thịnh Vượng – Vạn Sự Như Ý</strong>, học tập thật tốt và luôn trân trọng những nét đẹp của ngày Tết truyền thống Việt Nam!
+      </p>
+      <button id="btn-restart" class="btn-red-tet mt-2 rounded-full px-10 py-3.5 text-lg sm:text-xl font-black cursor-pointer">
+        Chơi lại từ đầu
+      </button>
+    </section>
+
+  </main>
+
+  <footer class="relative z-10 text-center text-xs text-[#7f1d1d]/70 pb-3 font-medium">
+    Mini Game thuyết trình • Phong tục tập quán ngày Tết truyền thống Việt Nam
+  </footer>
+
+  <script>
+    // Dữ liệu 5 lượt chơi (5 trò chơi chọn số đều hiện đủ 1–48)
+    const ROUNDS = [
+      {
+        round: 1,
+        pickerType: 'wheel',
+        pickerTitle: 'Vòng Quay May Mắn (1–48)',
+        question: 'Ý nghĩa chính của tục cúng ông Công ông Táo vào ngày 23 tháng Chạp là gì?',
+        options: [
+          { key: 'A', text: 'Mời bạn bè đến ăn tiệc tất niên sớm' },
+          { key: 'B', text: 'Tiễn Táo quân về trời báo cáo việc bếp núc, gia đạo và cầu năm mới bình an' },
+          { key: 'C', text: 'Đánh dấu ngày bắt đầu được mở bao lì xì' },
+          { key: 'D', text: 'Cầu cho thời tiết cả năm luôn có mưa lớn' }
+        ],
+        correct: 'B'
+      },
+      {
+        round: 2,
+        pickerType: 'envelopes',
+        pickerTitle: 'Rút Quẻ / Bóc Bao Lì Xì (1–48)',
+        question: 'Phong tục "lì xì" (mừng tuổi) đầu năm mang ý nghĩa cốt lõi nào?',
+        options: [
+          { key: 'A', text: 'Gửi gắm lời chúc may mắn, sức khỏe và bình an cho người nhận' },
+          { key: 'B', text: 'Thể hiện ai có nhiều tiền hơn trong họ hàng' },
+          { key: 'C', text: 'Thay thế hoàn toàn việc chúc Tết bằng lời nói' },
+          { key: 'D', text: 'Dùng để thanh toán công việc trong năm cũ' }
+        ],
+        correct: 'A'
+      },
+      {
+        round: 3,
+        pickerType: 'fireworksCall',
+        pickerTitle: 'Bắn Pháo Hoa Gọi Số (1–48)',
+        question: 'Theo quan niệm dân gian, vì sao nhiều gia đình thường kiêng quét nhà vào ngày mùng 1 Tết?',
+        options: [
+          { key: 'A', text: 'Vì ngày mùng 1 không có chổi mới để dùng' },
+          { key: 'B', text: 'Vì sợ làm thức giấc các loài hoa Tết' },
+          { key: 'C', text: 'Sợ quét mất tài lộc, may mắn của cả năm mới' },
+          { key: 'D', text: 'Vì muốn dành cả ngày để gói bánh chưng' }
+        ],
+        correct: 'C'
+      },
+      {
+        round: 4,
+        pickerType: 'fortuneSticks',
+        pickerTitle: 'Rút Quẻ Xăm Xuân (1–48)',
+        question: 'Mâm ngũ quả ngày Tết ở miền Bắc và miền Nam thường có điểm gì giống nhau về mặt ý nghĩa?',
+        options: [
+          { key: 'A', text: 'Bắt buộc phải giống hệt nhau cả 5 loại quả' },
+          { key: 'B', text: 'Chỉ dùng để trang trí chứ không dâng lên bàn thờ' },
+          { key: 'C', text: 'Chỉ bày trong ngày mùng 3 Tết' },
+          { key: 'D', text: 'Đều thể hiện lòng biết ơn tổ tiên và ước mong sung túc, đủ đầy' }
+        ],
+        correct: 'D'
+      },
+      {
+        round: 5,
+        pickerType: 'hintClues',
+        pickerTitle: 'Gợi Ý Đặc Điểm Con Số (1–48)',
+        question: 'Việc dọn dẹp, trang hoàng nhà cửa trước Tết mang ý nghĩa tinh thần gì?',
+        options: [
+          { key: 'A', text: 'Để khoe nhà rộng với hàng xóm' },
+          { key: 'B', text: 'Gác lại điều cũ chưa may và đón nguồn năng lượng tươi mới, sáng sủa' },
+          { key: 'C', text: 'Tránh phải đi chúc Tết họ hàng' },
+          { key: 'D', text: 'Thay thế phong tục cúng giao thừa' }
+        ],
+        correct: 'B'
+      }
+    ];
+
+    // Trạng thái game
+    let currentRoundIndex = 0;
+    let selectedNumber = null;
+    let score = 0;
+    let answeredCorrectlyThisRound = false;
+    let isAnimating = false;
+    let usedNumbers = new Set();
+
+    // DOM Elements
+    const screenStart = document.getElementById('screen-start');
+    const screenPicker = document.getElementById('screen-picker');
+    const screenQuestion = document.getElementById('screen-question');
+    const screenEnd = document.getElementById('screen-end');
+    const gameHeader = document.getElementById('game-header');
+    const roundBadge = document.getElementById('round-badge');
+    const scoreBadge = document.getElementById('score-badge');
+    const pickerTitle = document.getElementById('picker-title');
+    const pickerStage = document.getElementById('picker-stage');
+    const btnBackFromPicker = document.getElementById('btn-back-from-picker');
+    const btnBackToPicker = document.getElementById('btn-back-to-picker');
+    const btnToQuestionTop = document.getElementById('btn-to-question-top');
+    const questionRoundLabel = document.getElementById('question-round-label');
+    const questionPlayerNum = document.getElementById('question-player-num');
+    const questionText = document.getElementById('question-text');
+    const answersGrid = document.getElementById('answers-grid');
+    const answerFeedback = document.getElementById('answer-feedback');
+    const btnReveal = document.getElementById('btn-reveal');
+    const btnNextRound = document.getElementById('btn-next-round');
+    const finalScore = document.getElementById('final-score');
+
+    // Hoa rơi trang trí
+    function createPetals() {
+      const layer = document.getElementById('petals-layer');
+      const emojis = ['🌸', '🌼', '✨'];
+      for (let i = 0; i < 14; i++) {
+        const span = document.createElement('span');
+        span.className = 'petal';
+        span.textContent = emojis[i % emojis.length];
+        span.style.left = Math.random() * 100 + 'vw';
+        span.style.fontSize = (14 + Math.random() * 12) + 'px';
+        span.style.animationDuration = (10 + Math.random() * 10) + 's';
+        span.style.animationDelay = (-Math.random() * 12) + 's';
+        layer.appendChild(span);
+      }
+    }
+
+    // Nhạc nền .mp3 tự tải lên
+    const audioUpload = document.getElementById('audio-upload');
+    const audioLabel = document.getElementById('audio-label');
+    const audioToggle = document.getElementById('audio-toggle');
+    const bgAudio = document.getElementById('bg-audio');
+
+    audioUpload.addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      bgAudio.src = URL.createObjectURL(file);
+      audioLabel.textContent = file.name;
+      audioToggle.disabled = false;
+      bgAudio.play().then(() => {
+        audioToggle.textContent = '⏸ Tạm dừng';
+      }).catch(() => {
+        audioToggle.textContent = '▶ Phát';
+      });
+    });
+
+    audioToggle.addEventListener('click', () => {
+      if (!bgAudio.src) return;
+      if (bgAudio.paused) {
+        bgAudio.play();
+        audioToggle.textContent = '⏸ Tạm dừng';
+      } else {
+        bgAudio.pause();
+        audioToggle.textContent = '▶ Phát';
+      }
+    });
+
+    // Chọn số ngẫu nhiên 1..48 không trùng lượt trước
+    function pickRandom1To48() {
+      const pool = [];
+      for (let i = 1; i <= 48; i++) {
+        if (!usedNumbers.has(i)) pool.push(i);
+      }
+      if (pool.length === 0) {
+        usedNumbers.clear();
+        for (let i = 1; i <= 48; i++) pool.push(i);
+      }
+      const chosen = pool[Math.floor(Math.random() * pool.length)];
+      usedNumbers.add(chosen);
+      return chosen;
+    }
+
+    function showScreen(name) {
+      screenStart.classList.add('hidden');
+      screenPicker.classList.add('hidden');
+      screenQuestion.classList.add('hidden');
+      screenEnd.classList.add('hidden');
+      gameHeader.classList.toggle('hidden', name === 'start' || name === 'end');
+
+      if (name === 'start') screenStart.classList.remove('hidden');
+      if (name === 'picker') screenPicker.classList.remove('hidden');
+      if (name === 'question') screenQuestion.classList.remove('hidden');
+      if (name === 'end') screenEnd.classList.remove('hidden');
+    }
+
+    function updateScoreBadge() {
+      scoreBadge.textContent = `Điểm: ${score}/5`;
+    }
+
+    // Nạp một lượt chơi
+    function loadRound(index) {
+      currentRoundIndex = index;
+      const round = ROUNDS[index];
+      selectedNumber = null;
+      isAnimating = false;
+
+      roundBadge.textContent = `Lượt ${round.round}/5`;
+      pickerTitle.textContent = round.pickerTitle;
+      btnToQuestionTop.textContent = `Sang câu hỏi ${round.round}`;
+      btnToQuestionTop.disabled = true;
+      pickerStage.innerHTML = '';
+
+      showScreen('picker');
+
+      if (round.pickerType === 'wheel') renderWheel48();
+      else if (round.pickerType === 'envelopes') renderEnvelopes48();
+      else if (round.pickerType === 'fireworksCall') renderFireworksCall48();
+      else if (round.pickerType === 'fortuneSticks') renderFortuneSticks48();
+      else if (round.pickerType === 'hintClues') renderHintClues48();
+    }
+
+    // Tạo banner thông báo kết quả số trúng thưởng ngay dưới bảng
+    function createPromptBanner(text) {
+      const box = document.createElement('div');
+      box.className = 'w-full max-w-2xl rounded-full border-2 border-dashed border-amber-500 bg-[#fff1b8] px-6 py-3 text-center font-bold text-[#7f1d1d] text-base sm:text-xl shadow-sm transition';
+      box.textContent = text;
+      return box;
+    }
+
+    function finishPick(bannerEl, winningNum) {
+      selectedNumber = winningNum;
+      isAnimating = false;
+      btnToQuestionTop.disabled = false;
+      bannerEl.classList.add('pop-in');
+      bannerEl.innerHTML = `🎉 Chúc mừng! Mời bạn số <span class="inline-block bg-[#991b1b] text-yellow-200 px-3 py-0.5 rounded-lg mx-1 font-black">${winningNum}</span> trả lời!`;
+    }
+
+    // Thêm nút "Chơi lại lượt này" ngay bên cạnh nút hành động chính ở màn chọn số
+    function appendReplayButton(containerEl, primaryBtnEl) {
+      if (!containerEl.classList.contains('flex')) {
+        const wrapper = document.createElement('div');
+        wrapper.className = 'flex flex-wrap items-center justify-center gap-3';
+        containerEl.parentNode.insertBefore(wrapper, containerEl);
+        wrapper.appendChild(containerEl);
+        containerEl = wrapper;
+      }
+
+      const btnReplayRound = document.createElement('button');
+      btnReplayRound.type = 'button';
+      btnReplayRound.className = 'rounded-full bg-white hover:bg-amber-100 border-2 border-[#991b1b] text-[#991b1b] px-7 py-3 text-base sm:text-lg font-extrabold cursor-pointer transition shadow-sm';
+      btnReplayRound.textContent = '↻ Chơi lại lượt này';
+
+      btnReplayRound.addEventListener('click', () => {
+        if (isAnimating) return;
+        if (selectedNumber !== null) {
+          usedNumbers.delete(selectedNumber);
+        }
+        loadRound(currentRoundIndex);
+      });
+
+      primaryBtnEl.insertAdjacentElement('afterend', btnReplayRound);
+    }
+
+    // ====================================================
+    // LƯỢT 1: VÒNG QUAY MAY MẮN (MỖI Ô 1 MÀU, VÒNG TRÒN GIỮA HIỆN SỐ ĐANG CHỈ)
+    // ====================================================
+    function renderWheel48() {
+      const totalSlices = 48;
+      const sliceDeg = 360 / totalSlices; // 7.5 độ mỗi ô
+      const targetNum = pickRandom1To48();
+
+      // Tạo bảng màu rực rỡ khác nhau cho từng ô trong 48 ô
+      const sliceColors = Array.from({ length: totalSlices }, (_, idx) => {
+        const hue = Math.round((idx * 360) / totalSlices);
+        const isAlt = idx % 2 === 0;
+        return `hsl(${hue}, ${isAlt ? 82 : 74}%, ${isAlt ? 54 : 64}%)`;
+      });
+
+      const conicStops = sliceColors.map((color, idx) => {
+        const startDeg = idx * sliceDeg;
+        const endDeg = (idx + 1) * sliceDeg;
+        return `${color} ${startDeg}deg ${endDeg}deg`;
+      });
+
+      const wheelWrap = document.createElement('div');
+      wheelWrap.className = 'relative flex flex-col items-center justify-center py-2';
+
+      // Kim chỉ cố định ở đỉnh (0deg)
+      const pointer = document.createElement('div');
+      pointer.className = 'z-20 -mb-4 text-3xl sm:text-4xl drop-shadow-[0_3px_4px_rgba(0,0,0,0.45)] select-none';
+      pointer.textContent = '▼';
+
+      // Vòng tròn 48 ô màu
+      const wheelRing = document.createElement('div');
+      wheelRing.className = 'relative w-72 h-72 sm:w-96 sm:h-96 rounded-full border-8 border-[#7f1d1d] shadow-2xl flex items-center justify-center transition-none';
+      wheelRing.style.background = `conic-gradient(${conicStops.join(', ')})`;
+
+      // Gắn nhãn số 1..48 xung quanh vành
+      for (let i = 0; i < totalSlices; i++) {
+        const num = i + 1;
+        const centerAngle = i * sliceDeg + sliceDeg / 2;
+        const labelHolder = document.createElement('div');
+        labelHolder.className = 'absolute inset-0 flex justify-center pointer-events-none';
+        labelHolder.style.transform = `rotate(${centerAngle}deg)`;
+
+        const labelSpan = document.createElement('span');
+        labelSpan.className = 'mt-2.5 sm:mt-3 text-[10px] sm:text-xs font-black text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.85)] select-none';
+        labelSpan.textContent = String(num);
+
+        labelHolder.appendChild(labelSpan);
+        wheelRing.appendChild(labelHolder);
+      }
+
+      // Vòng tròn nhỏ ở giữa hiển thị đúng số đang nằm dưới kim chỉ
+      const centerReadout = document.createElement('div');
+      centerReadout.className = 'relative z-10 w-24 h-24 sm:w-28 sm:h-28 rounded-full bg-[#fffdf5] border-4 border-[#991b1b] shadow-xl flex flex-col items-center justify-center';
+      centerReadout.innerHTML = `
+        <span class="text-[10px] sm:text-xs font-extrabold uppercase tracking-wider text-[#991b1b]">Số đang chỉ</span>
+        <span id="wheel-current-num" class="text-2xl sm:text-3xl font-black text-[#5c0c0c]">--</span>
+      `;
+      wheelRing.appendChild(centerReadout);
+
+      const currentNumEl = centerReadout.querySelector('#wheel-current-num');
+
+      // Tính số 1..48 đang nằm dưới kim chỉ tại góc quay hiện tại (deg)
+      function getNumberAtPointer(currentDeg) {
+        const normalized = ((currentDeg % 360) + 360) % 360;
+        const angleUnderPointer = (360 - normalized) % 360;
+        const sliceIndex = Math.floor(angleUnderPointer / sliceDeg) % totalSlices;
+        return sliceIndex + 1;
+      }
+
+      const banner = createPromptBanner('Bấm "Quay Ngay!" để vòng quay 48 ô màu chọn ngẫu nhiên 1 số');
+      const btnSpin = document.createElement('button');
+      btnSpin.type = 'button';
+      btnSpin.className = 'btn-red-tet rounded-full px-10 py-3 text-lg sm:text-xl font-black cursor-pointer';
+      btnSpin.textContent = 'Quay Ngay!';
+
+      btnSpin.addEventListener('click', () => {
+        if (isAnimating) return;
+        isAnimating = true;
+        btnSpin.disabled = true;
+        btnToQuestionTop.disabled = true;
+
+        // Tính góc đích để tâm ô targetNum nằm đúng dưới kim chỉ (0deg)
+        const targetIndex = targetNum - 1;
+        const targetCenterAngle = targetIndex * sliceDeg + sliceDeg / 2;
+        const desiredNormalizedDeg = (360 - targetCenterAngle) % 360;
+
+        const startDeg = 0;
+        const extraSpins = 6 * 360;
+        const finalDeg = startDeg + extraSpins + desiredNormalizedDeg;
+        const duration = 3600;
+        const startTime = performance.now();
+
+        function step(now) {
+          const elapsed = now - startTime;
+          const t = Math.min(elapsed / duration, 1);
+          // Ease-out cubic mượt mà
+          const eased = 1 - Math.pow(1 - t, 3);
+          const angle = startDeg + (finalDeg - startDeg) * eased;
+
+          wheelRing.style.transform = `rotate(${angle}deg)`;
+          // Giữ chữ ở vòng tròn giữa thẳng đứng dễ nhìn
+          centerReadout.style.transform = `rotate(${-angle}deg)`;
+
+          const activeNum = t < 1 ? getNumberAtPointer(angle) : targetNum;
+          currentNumEl.textContent = String(activeNum);
+
+          if (t < 1) {
+            requestAnimationFrame(step);
+          } else {
+            currentNumEl.textContent = String(targetNum);
+            finishPick(banner, targetNum);
+          }
+        }
+
+        requestAnimationFrame(step);
+      });
+
+      wheelWrap.appendChild(pointer);
+      wheelWrap.appendChild(wheelRing);
+
+      pickerStage.appendChild(wheelWrap);
+      pickerStage.appendChild(banner);
+      pickerStage.appendChild(btnSpin);
+      appendReplayButton(btnSpin, btnSpin);
+    }
+
+    // ====================================================
+    // LƯỢT 2: RÚT QUẺ / BÓC BAO LÌ XÌ (HIỂN THỊ ĐỦ 48 SỐ 1–48)
+    // ====================================================
+    function renderEnvelopes48() {
+      const targetNum = pickRandom1To48();
+      const grid = document.createElement('div');
+      grid.className = 'grid grid-cols-6 sm:grid-cols-8 md:grid-cols-12 gap-2 w-full';
+
+      const cards = [];
+      for (let i = 1; i <= 48; i++) {
+        const card = document.createElement('div');
+        card.className = 'flex flex-col items-center justify-center rounded-xl bg-red-50 border-2 border-red-300 text-[#991b1b] font-extrabold py-2 sm:py-2.5 text-sm sm:text-base shadow-sm transition-all duration-150 select-none';
+        card.innerHTML = `<span class="text-xs leading-none mb-0.5">🧧</span><span>${i}</span>`;
+        grid.appendChild(card);
+        cards.push(card);
+      }
+
+      const banner = createPromptBanner('Bấm "Bóc Lì Xì Ngay!" để chọn ngẫu nhiên 1 bao số từ 1 đến 48');
+      const btnPick = document.createElement('button');
+      btnPick.type = 'button';
+      btnPick.className = 'btn-red-tet rounded-full px-10 py-3 text-lg sm:text-xl font-black cursor-pointer';
+      btnPick.textContent = 'Bóc Lì Xì Ngay!';
+
+      btnPick.addEventListener('click', () => {
+        if (isAnimating) return;
+        isAnimating = true;
+        btnPick.disabled = true;
+        btnToQuestionTop.disabled = true;
+
+        let stepCount = 0;
+        const totalSteps = 26;
+        let currentIdx = 0;
+
+        const timer = setInterval(() => {
+          cards.forEach((c) => c.classList.remove('tile-active', 'tile-winner'));
+          stepCount++;
+
+          if (stepCount < totalSteps) {
+            currentIdx = Math.floor(Math.random() * 48);
+            cards[currentIdx].classList.add('tile-active');
+          } else {
+            clearInterval(timer);
+            const winCard = cards[targetNum - 1];
+            winCard.classList.add('tile-winner');
+            finishPick(banner, targetNum);
+          }
+        }, 85);
+      });
+
+      pickerStage.appendChild(grid);
+      pickerStage.appendChild(banner);
+      pickerStage.appendChild(btnPick);
+      appendReplayButton(btnPick, btnPick);
+    }
+
+    // ====================================================
+    // LƯỢT 3: CÂN LỘC ĐẦU NĂM (CHỈ HIỆN MẶT CÂN, BỎ BẢNG DƯỚI)
+    // ====================================================
+    function renderFireworksCall48() {
+      const targetNum = pickRandom1To48();
+
+      // Mặt đồng hồ cân lộc lắc đều rồi chốt số (1–48)
+      const scaleCard = document.createElement('div');
+      scaleCard.className = 'w-full max-w-xl rounded-3xl bg-gradient-to-b from-amber-50 to-amber-100/90 border-4 border-amber-400 p-6 sm:p-8 flex flex-col items-center gap-4 shadow-md';
+      scaleCard.innerHTML = `
+        <div class="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-[#991b1b]">⚖️ Cân Lộc Gọi Số May Mắn (1–48)</div>
+        <div id="scale-needle" class="text-5xl sm:text-6xl transition-transform duration-150 select-none">🧭</div>
+        <div id="scale-dial" class="w-32 h-24 rounded-2xl bg-[#5c0c0c] border-4 border-yellow-300 text-yellow-200 flex items-center justify-center text-4xl sm:text-5xl font-black shadow-inner">
+          --
+        </div>
+        <div id="scale-status" class="text-sm sm:text-base font-bold text-[#7f1d1d] text-center">Bấm "Cân Lộc Ngay!" để kim cân dao động và chốt 1 số (1–48)</div>
+      `;
+
+      const banner = createPromptBanner('Bấm "Cân Lộc Ngay!" để chọn ngẫu nhiên 1 số từ 1 đến 48');
+      const btnWeigh = document.createElement('button');
+      btnWeigh.type = 'button';
+      btnWeigh.className = 'btn-red-tet rounded-full px-10 py-3 text-lg sm:text-xl font-black cursor-pointer';
+      btnWeigh.textContent = 'Cân Lộc Ngay!';
+
+      const scaleNeedle = scaleCard.querySelector('#scale-needle');
+      const scaleDial = scaleCard.querySelector('#scale-dial');
+      const scaleStatus = scaleCard.querySelector('#scale-status');
+
+      btnWeigh.addEventListener('click', () => {
+        if (isAnimating) return;
+        isAnimating = true;
+        btnWeigh.disabled = true;
+        btnToQuestionTop.disabled = true;
+
+        let ticks = 0;
+        const maxTicks = 24;
+        const interval = setInterval(() => {
+          ticks++;
+          const randNum = Math.floor(Math.random() * 48) + 1;
+          scaleDial.textContent = String(randNum);
+          const tilt = ((ticks % 2 === 0 ? 1 : -1) * (18 + (ticks % 5) * 6));
+          scaleNeedle.style.transform = `rotate(${tilt}deg) scale(1.12)`;
+          scaleStatus.textContent = 'Kim cân đang dao động...';
+
+          if (ticks >= maxTicks) {
+            clearInterval(interval);
+            scaleNeedle.style.transform = 'rotate(0deg) scale(1.2)';
+            scaleDial.textContent = String(targetNum);
+            scaleStatus.textContent = `Kim cân dừng lại ở số ${targetNum}!`;
+            finishPick(banner, targetNum);
+          }
+        }, 85);
+      });
+
+      pickerStage.appendChild(scaleCard);
+      pickerStage.appendChild(banner);
+      pickerStage.appendChild(btnWeigh);
+      appendReplayButton(btnWeigh, btnWeigh);
+    }
+
+    // ====================================================
+    // LƯỢT 4: GHÉP SỐ HAI CỬA (CHỈ HIỆN HAI CỬA GHÉP SỐ, BỎ BẢNG DƯỚI)
+    // ====================================================
+    function renderFortuneSticks48() {
+      const targetNum = pickRandom1To48();
+      const targetTens = Math.floor(targetNum / 10);
+      const targetOnes = targetNum % 10;
+
+      // Hai ô lật độc lập: Hàng chục (0..4) và Hàng đơn vị (0..9)
+      const doorBox = document.createElement('div');
+      doorBox.className = 'w-full max-w-xl rounded-3xl bg-gradient-to-b from-red-50 to-amber-50 border-4 border-amber-400 p-6 sm:p-8 flex flex-col items-center gap-4 shadow-md';
+      doorBox.innerHTML = `
+        <div class="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-[#991b1b]">🚪 Hai Cánh Cửa Ghép Số May Mắn (1–48)</div>
+        <div class="flex items-center justify-center gap-4">
+          <div class="flex flex-col items-center gap-1">
+            <span class="text-xs font-bold text-[#7f1d1d]">Cửa Chục</span>
+            <div id="door-tens" class="w-24 h-28 rounded-2xl bg-[#991b1b] border-4 border-yellow-300 text-yellow-200 flex items-center justify-center text-4xl sm:text-5xl font-black shadow-lg">
+              ?
+            </div>
+          </div>
+          <span class="text-3xl sm:text-4xl font-black text-[#991b1b] mt-5">+</span>
+          <div class="flex flex-col items-center gap-1">
+            <span class="text-xs font-bold text-[#7f1d1d]">Cửa Đơn Vị</span>
+            <div id="door-ones" class="w-24 h-28 rounded-2xl bg-[#991b1b] border-4 border-yellow-300 text-yellow-200 flex items-center justify-center text-4xl sm:text-5xl font-black shadow-lg">
+              ?
+            </div>
+          </div>
+        </div>
+        <div id="door-status" class="text-sm sm:text-base font-bold text-[#7f1d1d] text-center">Bấm "Mở Cửa Ghép Số!" để lật hai cửa tạo thành 1 số (1–48)</div>
+      `;
+
+      const banner = createPromptBanner('Bấm "Mở Cửa Ghép Số!" để ghép ngẫu nhiên 1 số từ 1 đến 48');
+      const btnOpenDoors = document.createElement('button');
+      btnOpenDoors.type = 'button';
+      btnOpenDoors.className = 'btn-red-tet rounded-full px-10 py-3 text-lg sm:text-xl font-black cursor-pointer';
+      btnOpenDoors.textContent = 'Mở Cửa Ghép Số!';
+
+      const doorTens = doorBox.querySelector('#door-tens');
+      const doorOnes = doorBox.querySelector('#door-ones');
+      const doorStatus = doorBox.querySelector('#door-status');
+
+      btnOpenDoors.addEventListener('click', () => {
+        if (isAnimating) return;
+        isAnimating = true;
+        btnOpenDoors.disabled = true;
+        btnToQuestionTop.disabled = true;
+
+        let tensTicks = 0;
+        const tensTimer = setInterval(() => {
+          tensTicks++;
+          doorTens.textContent = String(Math.floor(Math.random() * 5));
+          if (tensTicks >= 14) {
+            clearInterval(tensTimer);
+            doorTens.textContent = String(targetTens);
+            doorStatus.textContent = `Cửa chục chốt số ${targetTens}, đang lật cửa đơn vị...`;
+
+            let onesTicks = 0;
+            const onesTimer = setInterval(() => {
+              onesTicks++;
+              doorOnes.textContent = String(Math.floor(Math.random() * 10));
+              if (onesTicks >= 16) {
+                clearInterval(onesTimer);
+                doorOnes.textContent = String(targetOnes);
+                doorStatus.textContent = `Ghép thành số ${targetNum}!`;
+                finishPick(banner, targetNum);
+              }
+            }, 85);
+          }
+        }, 85);
+      });
+
+      pickerStage.appendChild(doorBox);
+      pickerStage.appendChild(banner);
+      pickerStage.appendChild(btnOpenDoors);
+      appendReplayButton(btnOpenDoors, btnOpenDoors);
+    }
+
+    // ====================================================
+    // LƯỢT 5: GỢI Ý THEO ĐẶC ĐIỂM CON SỐ (1–48)
+    // ====================================================
+    function renderHintClues48() {
+      const secretNum = pickRandom1To48();
+      const isEven = secretNum % 2 === 0;
+      const digitSum = String(secretNum).split('').reduce((acc, ch) => acc + Number(ch), 0);
+      const rangeHint = secretNum <= 24 ? 'nằm ở nửa đầu (1 – 24)' : 'nằm ở nửa sau (25 – 48)';
+      const endHint = `tận cùng bằng chữ số ${secretNum % 10}`;
+
+      const clues = [
+        `Gợi ý 1: Đây là một số ${isEven ? 'CHẴN' : 'LẺ'} và ${rangeHint}.`,
+        `Gợi ý 2: Tổng các chữ số của số này bằng ${digitSum}, và ${endHint}.`
+      ];
+
+      let revealedClueCount = 0;
+
+      const clueBox = document.createElement('div');
+      clueBox.className = 'w-full max-w-3xl rounded-2xl bg-[#fff8e1] border-2 border-amber-400 p-4 flex flex-col gap-2.5';
+
+      const clueTitle = document.createElement('div');
+      clueTitle.className = 'flex flex-wrap items-center justify-between gap-2';
+      clueTitle.innerHTML = `
+        <span class="font-extrabold text-[#7f1d1d] text-sm sm:text-base">🧩 Gợi ý giải mã con số bí mật (1–48):</span>
+        <span class="text-xs font-bold text-amber-900 bg-amber-200/70 px-3 py-0.5 rounded-full">Bấm từng gợi ý để dẫn dắt lớp</span>
+      `;
+
+      const clueList = document.createElement('div');
+      clueList.className = 'flex flex-col gap-2 text-sm sm:text-base font-bold text-[#5c0c0c]';
+      clueList.innerHTML = `<div class="rounded-xl bg-white/80 border border-dashed border-amber-300 px-4 py-2 text-[#7f1d1d]/75">Chưa mở gợi ý — hãy bấm "Hiện gợi ý tiếp theo" hoặc "Chốt số bí mật"!</div>`;
+
+      clueBox.appendChild(clueTitle);
+      clueBox.appendChild(clueList);
+
+      const grid = document.createElement('div');
+      grid.className = 'grid grid-cols-6 sm:grid-cols-8 md:grid-cols-12 gap-2 w-full';
+
+      const tiles = [];
+      for (let i = 1; i <= 48; i++) {
+        const el = document.createElement('button');
+        el.type = 'button';
+        el.className = 'flex items-center justify-center rounded-xl bg-white border-2 border-amber-300 text-[#7f1d1d] font-extrabold py-2.5 sm:py-3 text-sm sm:text-base shadow-sm transition-all duration-150 select-none cursor-pointer hover:bg-amber-100';
+        el.textContent = String(i);
+        el.title = `Bấm nếu lớp đoán trúng số ${i}`;
+        el.addEventListener('click', () => {
+          if (isAnimating) return;
+          tiles.forEach((t) => t.classList.remove('tile-winner'));
+          el.classList.add('tile-winner');
+          finishPick(banner, i);
+        });
+        grid.appendChild(el);
+        tiles.push(el);
+      }
+
+      const banner = createPromptBanner('Bật từng gợi ý để cả lớp đoán, sau đó bấm "Chốt số bí mật" (hoặc bấm trực tiếp vào số)');
+
+      const controlsRow = document.createElement('div');
+      controlsRow.className = 'flex flex-wrap items-center justify-center gap-3';
+
+      const btnNextClue = document.createElement('button');
+      btnNextClue.type = 'button';
+      btnNextClue.className = 'btn-gold-tet rounded-full px-6 py-2.5 text-sm sm:text-base font-extrabold cursor-pointer';
+      btnNextClue.textContent = 'Hiện gợi ý 1/2';
+
+      const btnRevealSecret = document.createElement('button');
+      btnRevealSecret.type = 'button';
+      btnRevealSecret.className = 'btn-red-tet rounded-full px-8 py-2.5 text-base sm:text-lg font-extrabold cursor-pointer';
+      btnRevealSecret.textContent = 'Chốt Số Bí Mật!';
+
+      btnNextClue.addEventListener('click', () => {
+        if (revealedClueCount >= clues.length) return;
+        if (revealedClueCount === 0) clueList.innerHTML = '';
+
+        const item = document.createElement('div');
+        item.className = 'rounded-xl bg-white border border-amber-300 px-4 py-2 pop-in flex items-center gap-2';
+        item.innerHTML = `<span class="text-amber-600">💡</span><span>${clues[revealedClueCount]}</span>`;
+        clueList.appendChild(item);
+
+        revealedClueCount++;
+        if (revealedClueCount < clues.length) {
+          btnNextClue.textContent = `Hiện gợi ý ${revealedClueCount + 1}/${clues.length}`;
+        } else {
+          btnNextClue.textContent = 'Đã hiện đủ gợi ý';
+          btnNextClue.disabled = true;
+        }
+      });
+
+      btnRevealSecret.addEventListener('click', () => {
+        if (isAnimating) return;
+        isAnimating = true;
+        btnRevealSecret.disabled = true;
+        btnNextClue.disabled = true;
+        btnToQuestionTop.disabled = true;
+
+        // Hiện nốt các gợi ý còn lại nếu chưa mở hết
+        while (revealedClueCount < clues.length) {
+          if (revealedClueCount === 0) clueList.innerHTML = '';
+          const item = document.createElement('div');
+          item.className = 'rounded-xl bg-white border border-amber-300 px-4 py-2 pop-in flex items-center gap-2';
+          item.innerHTML = `<span class="text-amber-600">💡</span><span>${clues[revealedClueCount]}</span>`;
+          clueList.appendChild(item);
+          revealedClueCount++;
+        }
+
+        tiles.forEach((t) => t.classList.remove('tile-winner'));
+        const winTile = tiles[secretNum - 1];
+        winTile.classList.add('tile-winner');
+        finishPick(banner, secretNum);
+      });
+
+      controlsRow.appendChild(btnNextClue);
+      controlsRow.appendChild(btnRevealSecret);
+      appendReplayButton(controlsRow, btnRevealSecret);
+
+      pickerStage.appendChild(clueBox);
+      pickerStage.appendChild(grid);
+      pickerStage.appendChild(banner);
+      pickerStage.appendChild(controlsRow);
+    }
+
+    // Hiển thị màn hình câu hỏi
+    function openQuestion() {
+      const round = ROUNDS[currentRoundIndex];
+      answeredCorrectlyThisRound = false;
+
+      questionRoundLabel.textContent = `Câu hỏi ${round.round} / 5`;
+      questionPlayerNum.textContent = selectedNumber ?? '?';
+      questionText.textContent = round.question;
+      answersGrid.innerHTML = '';
+      answerFeedback.classList.add('hidden');
+      btnNextRound.textContent = round.round === 5 ? 'Xem kết quả →' : 'Lượt tiếp theo →';
+
+      const optionBtns = {};
+      round.options.forEach((opt) => {
+        const btn = document.createElement('button');
+        btn.className = 'text-left rounded-2xl bg-white border-2 border-amber-300 hover:border-[#991b1b] hover:bg-amber-50 px-5 py-4 text-base sm:text-lg font-bold text-[#5c0c0c] flex items-start gap-3 shadow-sm transition cursor-pointer';
+        btn.innerHTML = `<span class="shrink-0 flex items-center justify-center w-9 h-9 rounded-full bg-[#991b1b] text-yellow-200 font-black">${opt.key}</span><span class="pt-0.5 leading-snug">${opt.text}</span>`;
+
+        btn.addEventListener('click', () => {
+          if (opt.key === round.correct) {
+            btn.classList.remove('answer-wrong');
+            btn.classList.add('answer-correct');
+            answerFeedback.className = 'text-center text-base sm:text-xl font-extrabold py-2.5 px-4 rounded-2xl bg-green-100 border-2 border-green-500 text-green-800 pop-in';
+            answerFeedback.textContent = '🎉 Chính xác! Chúc mừng bạn!';
+            if (!answeredCorrectlyThisRound) {
+              answeredCorrectlyThisRound = true;
+              score++;
+              updateScoreBadge();
+            }
+          } else {
+            btn.classList.add('answer-wrong');
+            answerFeedback.className = 'text-center text-base sm:text-xl font-extrabold py-2.5 px-4 rounded-2xl bg-red-100 border-2 border-red-500 text-red-800';
+            answerFeedback.textContent = '❌ Chưa đúng rồi! Bạn thử chọn lại nhé.';
+          }
+          answerFeedback.classList.remove('hidden');
+        });
+
+        optionBtns[opt.key] = btn;
+        answersGrid.appendChild(btn);
+      });
+
+      btnReveal.onclick = () => {
+        const correctBtn = optionBtns[round.correct];
+        if (correctBtn) {
+          correctBtn.classList.add('answer-correct');
+          answerFeedback.className = 'text-center text-base sm:text-xl font-extrabold py-2.5 px-4 rounded-2xl bg-green-100 border-2 border-green-500 text-green-800';
+          answerFeedback.textContent = `Đáp án đúng là: ${round.correct}`;
+          answerFeedback.classList.remove('hidden');
+        }
+      };
+
+      showScreen('question');
+    }
+
+    // Sự kiện nút điều hướng chính
+    document.getElementById('btn-start').addEventListener('click', () => {
+      usedNumbers.clear();
+      score = 0;
+      updateScoreBadge();
+      loadRound(0);
+    });
+
+    btnBackFromPicker.addEventListener('click', () => {
+      if (isAnimating) return;
+      showScreen('start');
+    });
+
+    btnBackToPicker.addEventListener('click', () => {
+      if (answeredCorrectlyThisRound && score > 0) {
+        score--;
+        answeredCorrectlyThisRound = false;
+        updateScoreBadge();
+      }
+      showScreen('picker');
+    });
+
+    btnToQuestionTop.addEventListener('click', () => {
+      if (selectedNumber !== null) openQuestion();
+    });
+
+    btnNextRound.addEventListener('click', () => {
+      if (currentRoundIndex + 1 < ROUNDS.length) {
+        loadRound(currentRoundIndex + 1);
+      } else {
+        finalScore.textContent = `${score} / 5`;
+        showScreen('end');
+      }
+    });
+
+    document.getElementById('btn-restart').addEventListener('click', () => {
+      showScreen('start');
+    });
+
+    window.addEventListener('load', () => {
+      createPetals();
+    });
+  </script>
+</body>
+</html>
